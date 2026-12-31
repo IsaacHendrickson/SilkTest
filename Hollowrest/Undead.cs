@@ -9,7 +9,7 @@ namespace MyFirstMod.Hollowrest;
 /// </summary>
 internal sealed class Undead : MonoBehaviour
 {
-    private const float RiseDelay = 2.5f;
+    private const float LieStill = 1.2f;
     private static readonly Color DeadColour = new(0.7f, 0.78f, 0.8f, 1f);
 
     private string _number = "";
@@ -51,23 +51,35 @@ internal sealed class Undead : MonoBehaviour
 
     private IEnumerator Rise(Vector3 diedAt)
     {
-        yield return new WaitForSeconds(RiseDelay);
+        yield return new WaitForSeconds(LieStill);
+
+        // Corpses can be knocked a long way or fall from the air, so wait for this one to settle.
+        for (var waited = 0f; waited < 2f && Corpse is { } falling; waited += 0.1f)
+        {
+            var before = falling.transform.position;
+            yield return new WaitForSeconds(0.1f);
+            if (!falling || (falling.transform.position - before).sqrMagnitude < 0.0004f) break;
+        }
 
         var risen = Graveyard.TakeRisen(_number);
         if (risen != null && !ToolItemManager.IsToolEquipped(Graveyard.KnotTool))
         {
-            // The corpse may have been knocked away, so stand up where it lies.
-            var corpse = _corpse;
-            var lies = corpse && corpse!.activeInHierarchy;
-            var at = lies ? corpse!.transform.position : diedAt;
-            if (lies) corpse!.SetActive(false);
+            var at = Corpse is { } lying ? lying.transform.position : diedAt;
+            yield return RiseWarning.Play(at, Corpse);
 
-            risen.transform.position = new Vector3(at.x, at.y + 0.3f, risen.transform.position.z);
-            risen.SetActive(true);
+            if (Corpse is { } body) body.SetActive(false);
+            if (risen)
+            {
+                risen.transform.position = new Vector3(at.x, at.y + 0.3f, risen.transform.position.z);
+                risen.SetActive(true);
+            }
         }
 
         Destroy(gameObject);
     }
+
+    /// <summary>The body, if there is one that is still in the room.</summary>
+    private GameObject? Corpse => _corpse && _corpse!.activeInHierarchy ? _corpse : null;
 
     private void OnDestroy()
     {

@@ -2,9 +2,9 @@
 
 A Hollow Knight: Silksong mod that adds **Hollowrest**, a graveyard of bones and restless pilgrims hidden behind a breakable wall near Bone Bottom.
 
-- Four connected rooms
-- Undead pilgrims that get back up once after you kill them
-- A short quest, *Rest for the Unburied*: find three burial tokens and carry them to the tomb
+- Four connected rooms and the inside of a mausoleum
+- Undead pilgrims that get back up once after you kill them, with a pale glow and a shake as a warning
+- A short quest offered at the glowing tablet near the entrance, *Rest for the Unburied*: find three burial tokens and lay them on the altar in the mausoleum
 - A yellow tool, the *Mourner's Knot*, that keeps the dead down
 
 Hollowrest has no bench and no map yet. Rest at Bone Bottom, so that your save never depends on a room this mod adds.

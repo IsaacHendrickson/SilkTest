@@ -1,3 +1,4 @@
+using System.IO;
 using BepInEx;
 using HarmonyLib;
 using MyFirstMod.Hollowrest;
@@ -16,7 +17,7 @@ public partial class MyFirstModPlugin : BaseUnityPlugin
         Logger.LogInfo($"Plugin {Name} ({Id}) has loaded!");
         Logger.LogInfo($"Hello World");
         Harmony.CreateAndPatchAll(typeof(MyFirstModPlugin), null);
-        Graveyard.Init(Logger);
+        Graveyard.Init(Logger, Path.GetDirectoryName(Info.Location));
     }
 
     [HarmonyPostfix]

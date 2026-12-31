@@ -20,8 +20,9 @@ internal static class Graveyard
     // Placement ids shared with tools/build_rooms.py
     private const string UndeadPrefix = "hr_undead_";
     private const string RisenPrefix = "hr_risen_";
-    private const string Tablet = "hr_tablet";
-    private const string TombDoor = "hr_tomb_door";
+    private const string TabletSpot = "hr_tablet";
+    private const string TabletSign = "hr_tablet_sign";
+    private const string AltarSpot = "hr_altar";
     private const string EntranceWall = "hr_entrance_wall";
     private const string EntranceGate = "bonetown_right_hollowrest";
 
@@ -29,9 +30,13 @@ internal static class Graveyard
 
     internal static ManualLogSource Log { get; private set; } = null!;
 
-    internal static void Init(ManualLogSource log)
+    /// <summary>The plugin's own folder, which also holds the Architect folder.</summary>
+    internal static string Folder { get; private set; } = "";
+
+    internal static void Init(ManualLogSource log, string folder)
     {
         Log = log;
+        Folder = folder;
 
         // Architect isn't published as a package to compile against, so its hook is found by name.
         var architect = Chainloader.PluginInfos[ArchitectId].Instance.GetType().Assembly;
@@ -60,11 +65,19 @@ internal static class Graveyard
             Undead.Pale(obj);
             Risen[id[RisenPrefix.Length..]] = obj;
         }
-        else if (id == Tablet) obj.AddComponent<BurialQuestStart>();
-        else if (id == TombDoor) obj.AddComponent<BurialQuestEnd>();
+        else if (id == TabletSpot) ReadingSpot.Attach<Tablet>(obj);
+        else if (id == TabletSign) Tablet.Dress(obj);
+        else if (id == AltarSpot) ReadingSpot.Attach<Altar>(obj);
         else if (id == EntranceWall) Entrance.Open(obj);
         else if (id == EntranceGate) Entrance.MoveArrival(obj);
     };
+
+    internal static bool TryGetQuest(out FullQuestBase quest)
+    {
+        if (QuestManager.TryGetFullQuestBase(BurialQuest, out quest)) return true;
+        Log.LogError("The burial quest is missing. Is the Architect folder installed next to the mod?");
+        return false;
+    }
 
     internal static GameObject? TakeRisen(string number)
     {
