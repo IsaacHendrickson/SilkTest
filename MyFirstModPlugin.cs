@@ -1,10 +1,12 @@
 using BepInEx;
 using HarmonyLib;
+using MyFirstMod.Hollowrest;
 
 namespace MyFirstMod;
 
 // TODO - adjust the plugin guid as needed
 [BepInAutoPlugin(id: "io.github.isaachendrickson.myfirstmod")]
+[BepInDependency(Graveyard.ArchitectId)]
 public partial class MyFirstModPlugin : BaseUnityPlugin
 {
     private void Awake()
@@ -14,6 +16,7 @@ public partial class MyFirstModPlugin : BaseUnityPlugin
         Logger.LogInfo($"Plugin {Name} ({Id}) has loaded!");
         Logger.LogInfo($"Hello World");
         Harmony.CreateAndPatchAll(typeof(MyFirstModPlugin), null);
+        Graveyard.Init(Logger);
     }
 
     [HarmonyPostfix]

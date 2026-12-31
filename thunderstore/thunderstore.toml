@@ -5,7 +5,7 @@ schemaVersion = "0.0.1"
 # The name of the team you are publishing as
 namespace = "IsaacHendrickson"
 # max 250 characters
-description = "Example mod description"
+description = "Adds Hollowrest, a graveyard of bones and restless pilgrims hidden behind a wall near Bone Bottom."
 
 # Replace this with a correct repo URL if the default is not accurate
 websiteUrl = "https://github.com/IsaacHendrickson/MyFirstMod"
@@ -15,6 +15,7 @@ containsNsfwContent = false
 # dependencies are specified in the format AuthorName-PackageName = "version". You should always have at least BepInExPack_Silksong.
 [package.dependencies]
 silksong_modding-BepInExPack_Silksong = "1.0.3"
+cometcake575-Architect = "3.52.14"
 
 
 # in most cases you should not change this build block, or the first build.copy block; the dist and tmp directories are used
