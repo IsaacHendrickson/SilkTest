@@ -92,7 +92,7 @@ for item in items:
 code = (b.OUT.parent / "Hollowrest" / "Graveyard.cs").read_text()
 for name in re.findall(r'"((?:hr|bonetown)_\w+)"', code):
     known = name in defined or any(i.startswith(name) for i in ids)
-    expect(known, f"Graveyard.cs mentions {name}, which doesn't exist")
+    expect(known or name.startswith("hr_wisp"), f"Graveyard.cs mentions {name}, which doesn't exist")
 
 # The doorway behind the breakable wall must start behind its face and reach past solid rock.
 doorway = next(p for p in rooms["Bonetown"].placements if p["placement"]["id"] == "transition_gate")

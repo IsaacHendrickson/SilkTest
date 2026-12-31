@@ -1,5 +1,4 @@
 using System.Collections;
-using System.IO;
 using UnityEngine;
 
 namespace MyFirstMod.Hollowrest;
@@ -15,8 +14,6 @@ internal sealed class RiseWarning : MonoBehaviour
     private const int WispCount = 9;
     private const float Shake = 0.09f;
     private static readonly Color Pale = new(0.8f, 0.95f, 0.95f, 1f);
-
-    private static Sprite? _sprite;
 
     internal static IEnumerator Play(Vector3 at, GameObject? corpse)
     {
@@ -64,7 +61,7 @@ internal sealed class RiseWarning : MonoBehaviour
         var part = new GameObject(label).AddComponent<SpriteRenderer>();
         part.transform.SetParent(transform, false);
         part.transform.localPosition = new Vector3(0f, 0f, z);
-        part.sprite = _sprite ? _sprite : _sprite = LoadSprite();
+        part.sprite = Art.Load("hr_wisp");
         part.color = Color.clear;
         return part;
     }
@@ -75,20 +72,5 @@ internal sealed class RiseWarning : MonoBehaviour
         part.transform.localPosition = offset;
         part.transform.localScale = new Vector3(size, size, 1f);
         part.color = new Color(Pale.r, Pale.g, Pale.b, alpha);
-    }
-
-    /// <summary>One unit wide, so that its scale is its size.</summary>
-    private static Sprite? LoadSprite()
-    {
-        var path = Path.Combine(Graveyard.Folder, "Architect", "Assets", "hr_wisp.png");
-        var texture = new Texture2D(2, 2);
-        if (!File.Exists(path) || !texture.LoadImage(File.ReadAllBytes(path)))
-        {
-            Graveyard.Log.LogError($"Can't load {path}, so the dead rise with only a shake as a warning.");
-            return null;
-        }
-
-        texture.wrapMode = TextureWrapMode.Clamp;
-        return Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), new Vector2(0.5f, 0.5f), texture.width);
     }
 }

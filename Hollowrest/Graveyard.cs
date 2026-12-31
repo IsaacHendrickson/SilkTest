@@ -20,8 +20,9 @@ internal static class Graveyard
     // Placement ids shared with tools/build_rooms.py
     private const string UndeadPrefix = "hr_undead_";
     private const string RisenPrefix = "hr_risen_";
-    private const string Tablet = "hr_tablet";
-    private const string TombDoor = "hr_tomb_door";
+    private const string TabletSpot = "hr_tablet";
+    private const string TabletSign = "hr_tablet_sign";
+    private const string AltarSpot = "hr_altar";
     private const string EntranceWall = "hr_entrance_wall";
     private const string EntranceGate = "bonetown_right_hollowrest";
 
@@ -64,8 +65,9 @@ internal static class Graveyard
             Undead.Pale(obj);
             Risen[id[RisenPrefix.Length..]] = obj;
         }
-        else if (id == Tablet) BurialQuestOffer.Attach(obj);
-        else if (id == TombDoor) obj.AddComponent<BurialQuestEnd>();
+        else if (id == TabletSpot) ReadingSpot.Attach<Tablet>(obj);
+        else if (id == TabletSign) Tablet.Dress(obj);
+        else if (id == AltarSpot) ReadingSpot.Attach<Altar>(obj);
         else if (id == EntranceWall) Entrance.Open(obj);
         else if (id == EntranceGate) Entrance.MoveArrival(obj);
     };

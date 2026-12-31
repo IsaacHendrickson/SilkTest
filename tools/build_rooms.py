@@ -30,6 +30,8 @@ SCENERY = {
     "grave_gold": ("Bonegrave", "grave_marker_break_gold (1)"),
     "grave_front": ("Bone_09", "grave_marker_break_front"),
     "bush": ("Bonegrave", "bone_bush_FG_01 (7)"),
+    "plaque": ("Mosstown_02", "lore_tablet/moss_bone_plaque/Inert Sign"),
+    "inspect": ("Bone_18", "Inspect Region"),
     "fog": ("Bone_09", "temp fog (2)"),
     "tomb_arch": ("Bonegrave", "crypt_set__0010_1_arch_tall"),
     "tomb_outer": ("Bonegrave", "mausoleum_outer_0001_1"),
@@ -80,11 +82,12 @@ class Room:
         self.add(PLATFORM, x, top - PLATFORM_TOP)
 
     def gate(self, side, target_room, target_gate, x, floor, height=5, name=None, width=1.05):
+        """Hornet leaves by touching a left or right gate, and by pressing up at a door."""
         name = name or f"{side}1_hollowrest"
         self.gates[name] = (target_room, target_gate, x, floor)
         self.add("transition_gate", x, floor + height / 2, pid=f"{self.name.lower()}_{name}",
-                 trans_type={"left": 1, "right": 2}[side], trans_id=name, trans_other_id=target_gate,
-                 trans_other_scene=target_room, trans_collide=0,
+                 trans_type={"door": 0, "left": 1, "right": 2}[side], trans_id=name, trans_other_id=target_gate,
+                 trans_other_scene=target_room, trans_collide=int(side == "door"),
                  object_scale=json.dumps({"x": round(width / 3, 2), "y": round(height / 3, 2)}))
 
     def undead(self, number, kind, x, floor, hp, risen_hp, beads=4):
@@ -94,6 +97,11 @@ class Room:
                  small_money=beads)
         self.add(kind, x, floor + 1.6, 0.004, pid=f"hr_risen_{number:02}", enemy_hp=risen_hp, enemy_stay_dead=0,
                  small_money=0, shell_shard=0, start_active=False)
+
+    def inspect(self, pid, x, floor):
+        """A spot where Hornet can read something. Hollowrest/BurialQuest.cs says what."""
+        self.spawns.append((x, floor))
+        self.prop("inspect", x, floor + 2.35, 0.01, pid=pid)
 
     def token(self, number, x, floor):
         self.spawns.append((x, floor))
@@ -118,7 +126,7 @@ class Room:
 
     def tomb(self, x, floor):
         for name, (dx, dy, z) in TOMB.items():
-            self.prop(name, x + dx, floor + dy, z, pid="hr_tomb_door" if name == "tomb_door" else None)
+            self.prop(name, x + dx, floor + dy, z)
 
     # ---- scenery that follows the shape of the rock ----
     def runs(self, dx, dy):
@@ -161,8 +169,9 @@ class Room:
         for x, y, n in self.runs(0, -1):
             self.rim(x, y, 0, -1, n)
             fit = min(1.0, n / 5.4)
-            for at in self.spread(n, 5.4 * fit, 4.4):
-                self.prop("floor", x + at, y - 0.75 * fit, -0.1, scale=fit, flip=r.random() < 0.5)
+            # In front of the rim and high enough to hide its dark underside.
+            for at in self.spread(n, 5.4 * fit, 3.6):
+                self.prop("floor", x + at, y - 0.45 * fit, -0.3 - r.random() * 0.1, scale=fit, flip=r.random() < 0.5)
         for x, y, n in self.runs(0, 1):
             self.rim(x, y, 0, 1, n)
             fit = min(1.0, n / 6.5)
@@ -213,6 +222,11 @@ def bone_bottom():
     # Fills the gap from just behind the wall's face (310.65) to the edge of the room (315), so Hornet
     # leaves as soon as she steps through. Hollowrest/Entrance.cs keeps her clear of it on the way back.
     room.gate("right", "Hollowrest_01", "left1_hollowrest", 312.98, 16, name="right_hollowrest", width=4.05)
+    # Bones around the passage. The wall's own scenery hides them until it breaks.
+    for x in (312.9, 314.6):
+        room.prop("heap", x, 21.05, -0.15, rot=180)
+        room.prop("heap", x, 16.2, -0.15)
+        room.prop("floor", x, 15.6, -0.2)
     return room
 
 
@@ -222,17 +236,17 @@ def descent():
         fill=[(0, 0, 14, 20), (0, 0, 20, 17), (0, 0, 26, 14), (0, 0, 32, 11)])
     room.gate("left", "Bonetown", "right_hollowrest", 0.5, 20)
     room.gate("right", "Hollowrest_02", "left1_hollowrest", 69.5, 8)
-    room.add("weaver_harp_sign", 37, 8, 0.1, pid="hr_tablet", tablet_text=(
-        "Here lie the pilgrims whom the road refused.<page>"
-        "Three were buried without their tokens, and none who rest beside them can sleep.<page>"
-        "Carry the tokens to the tomb below, and let the bones be still."))
+    room.prop("plaque", 7.5, 21.4, 0.25, pid="hr_tablet_sign", rot=8)
+    room.inspect("hr_tablet", 7.5, 20)
+    room.prop("rubble", 6.2, 20.3, 0.1)
+    room.prop("rubble", 8.9, 20.25, 0.1, flip=True)
     room.undead(1, "pilgrim_01", 47, 8, 15, 9)
     room.undead(2, "pilgrim_03", 56, 8, 18, 10)
-    for name, x, floor in (("grave_grey", 5, 20), ("grave_front", 16.5, 17), ("grave_gold", 34, 8),
+    for name, x, floor in (("grave_grey", 4.6, 20), ("grave_gold", 10.6, 20), ("grave_front", 16.5, 17), ("grave_grey", 37, 8), ("grave_gold", 34, 8),
                            ("grave_grey", 42, 8), ("grave_front", 44, 8), ("grave_grey", 51, 8), ("grave_gold", 60, 8)):
         room.grave(name, x, floor)
     room.graves(53, 58, 8)
-    room.skulls((13, 20), (25, 14), (40.5, 8), (52, 8), (61, 8))
+    room.skulls((12.6, 20), (25, 14), (40.5, 8), (52, 8), (61, 8))
     room.prop("rubble", 49, 8.35, 0.4)
     room.prop("rubble", 39.6, 8.35, 0.4)
     room.dress()
@@ -306,6 +320,7 @@ def tomb():
     room.undead(10, "pilgrim_hulk", 26, 8, 45, 24, 10)
     room.undead(11, "pilgrim_03", 34, 8, 22, 12, 6)
     room.tomb(48, 8)
+    room.gate("door", "Hollowrest_05", "left1_hollowrest", 48, 8, height=3, width=2.2)
     room.graves(12, 23, 8)
     room.skulls((11, 8), (24.5, 8), (37, 8), (41.2, 8), (42.6, 8), (54.5, 8))
     for name, x in (("grave_grey", 13), ("grave_front", 15.5), ("grave_gold", 18), ("grave_grey", 22),
@@ -317,6 +332,25 @@ def tomb():
     room.backdrop([(13, 16), (20, 21), (28, 15), (35, 22), (56, 21), (42, 22)], [(24, 11, 1.8), (48, 11, 1.8)],
                   [(16, 23), (27, 23.5), (37, 23)])
     room.bushes((19, 8), (32, 8), (56, 8))
+    return room
+
+
+def crypt():
+    """Inside the mausoleum: a skull altar that takes the burial tokens."""
+    room = Room("Hollowrest_05", 46, 28, carve=[(0, 8, 10, 13), (8, 8, 38, 20)])
+    room.gate("left", "Hollowrest_04", "door1_hollowrest", 0.5, 8)
+    room.prop("tomb_arch", 27, 12.2, 1.6)
+    room.prop("tomb_door", 27, 10.7, 3.1)
+    room.prop("tomb_skull", 27, 9.05, 0.3, pid="hr_altar_skull")
+    room.inspect("hr_altar", 27, 8)
+    room.prop("tomb_side", 14, 11.4, 3.2)
+    room.prop("tomb_side", 20, 11.4, 3.4, flip=True)
+    room.prop("tomb_side", 34, 11.4, 3.2)
+    for name, x in (("grave_gold", 11.5), ("grave_grey", 17), ("grave_gold", 22.4), ("grave_gold", 31.6), ("grave_grey", 35.5)):
+        room.grave(name, x, 8)
+    room.skulls((13.5, 8), (19, 8), (33.4, 8), (36.6, 8))
+    room.dress()
+    room.backdrop([(13, 15), (21, 17), (34, 16)], [(18, 11, 1.6), (30, 11, 1.4)], [(16, 17.5), (32, 17.5)])
     return room
 
 
@@ -341,8 +375,8 @@ def workshop(rooms):
                      "The restless dead of Hollowrest stay down when they fall."}})
     items.append({"type": "Quest", "name": "hr_unburied", "config": {
         "quest_display_name": "Rest for the Unburied", "quest_type": "0", "quest_display_type": "Rite",
-        "quest_desc": "Find three burial tokens in Hollowrest and carry them to the tomb at its end.",
-        "quest_item_desc_done": "All three tokens are found. Carry them to the tomb at the end of Hollowrest.",
+        "quest_desc": "Find three burial tokens in Hollowrest and lay them in the mausoleum at its end.",
+        "quest_item_desc_done": "All three tokens are found. Lay them on the altar inside the mausoleum.",
         "quest_req_items": "True", "quest_item_id": "hr_burial_token", "quest_item_num": "3",
         "quest_r": "0.8", "quest_g": "0.78", "quest_b": "0.7",
         "png_quest_url": "hr_rite", "png_lquest_url": "hr_rite_large", "png_gquest_url": "hr_rite_glow"}})
@@ -350,7 +384,7 @@ def workshop(rooms):
 
 
 def build():
-    return [bone_bottom(), descent(), field(), shaft(), tomb()]
+    return [bone_bottom(), descent(), field(), shaft(), tomb(), crypt()]
 
 
 if __name__ == "__main__":
