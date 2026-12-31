@@ -90,9 +90,15 @@ for item in items:
             expect((b.OUT / "Assets" / f"{value}.png").exists(), f"{value}.png is missing")
 
 code = (b.OUT.parent / "Hollowrest" / "Graveyard.cs").read_text()
-for name in re.findall(r'"(hr_\w+)"', code):
+for name in re.findall(r'"((?:hr|bonetown)_\w+)"', code):
     known = name in defined or any(i.startswith(name) for i in ids)
     expect(known, f"Graveyard.cs mentions {name}, which doesn't exist")
+
+# The doorway behind the breakable wall must start behind its face and reach past solid rock.
+doorway = next(p for p in rooms["Bonetown"].placements if p["placement"]["id"] == "transition_gate")
+half = 1.5 * json.loads(doorway["config"]["object_scale"])["x"]
+left = doorway["placement"]["pos"]["x"] - half
+expect(310.75 < left < 311, f"the entrance doorway starts at {left:.2f}, not between the wall's face and the rock")
 
 committed = b.OUT
 with tempfile.TemporaryDirectory() as tmp:

@@ -22,6 +22,8 @@ internal static class Graveyard
     private const string RisenPrefix = "hr_risen_";
     private const string Tablet = "hr_tablet";
     private const string TombDoor = "hr_tomb_door";
+    private const string EntranceWall = "hr_entrance_wall";
+    private const string EntranceGate = "bonetown_right_hollowrest";
 
     private static readonly Dictionary<string, GameObject> Risen = [];
 
@@ -60,6 +62,8 @@ internal static class Graveyard
         }
         else if (id == Tablet) obj.AddComponent<BurialQuestStart>();
         else if (id == TombDoor) obj.AddComponent<BurialQuestEnd>();
+        else if (id == EntranceWall) Entrance.Open(obj);
+        else if (id == EntranceGate) Entrance.MoveArrival(obj);
     };
 
     internal static GameObject? TakeRisen(string number)

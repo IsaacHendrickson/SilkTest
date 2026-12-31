@@ -79,13 +79,13 @@ class Room:
         self.platforms.append((x, top))
         self.add(PLATFORM, x, top - PLATFORM_TOP)
 
-    def gate(self, side, target_room, target_gate, x, floor, height=5, name=None):
+    def gate(self, side, target_room, target_gate, x, floor, height=5, name=None, width=1.05):
         name = name or f"{side}1_hollowrest"
         self.gates[name] = (target_room, target_gate, x, floor)
         self.add("transition_gate", x, floor + height / 2, pid=f"{self.name.lower()}_{name}",
                  trans_type={"left": 1, "right": 2}[side], trans_id=name, trans_other_id=target_gate,
                  trans_other_scene=target_room, trans_collide=0,
-                 object_scale=json.dumps({"x": 0.35, "y": round(height / 3, 2)}))
+                 object_scale=json.dumps({"x": round(width / 3, 2), "y": round(height / 3, 2)}))
 
     def undead(self, number, kind, x, floor, hp, risen_hp, beads=4):
         """One bug and the hidden copy that gets up after it falls."""
@@ -196,7 +196,9 @@ def bone_bottom():
     room = Room("Bonetown")
     room.toggles = [(x, y) for x in range(311, 315) for y in range(16, 21)]
     room.add("breakable_wall_2", 312.0, 18.85, pid="hr_entrance_wall", breakable_stay=2, breakable_hits=4)
-    room.gate("right", "Hollowrest_01", "left1_hollowrest", 314.5, 16, name="right_hollowrest")
+    # Fills the gap from just behind the wall's face (310.65) to the edge of the room (315), so Hornet
+    # leaves as soon as she steps through. Hollowrest/Entrance.cs keeps her clear of it on the way back.
+    room.gate("right", "Hollowrest_01", "left1_hollowrest", 312.98, 16, name="right_hollowrest", width=4.05)
     return room
 
 
