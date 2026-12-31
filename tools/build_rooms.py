@@ -141,29 +141,43 @@ class Room:
         count = max(2, round((length - piece) / spacing) + 1)
         return [piece / 2 + i * (length - piece) / (count - 1) for i in range(count)]
 
+    def rim(self, x, y, dx, dy, length):
+        """Knobbly bone along the rock's edge. The game draws rock as plain black squares, so this has
+        to cover the whole edge or a straight black line shows."""
+        r = self.rng
+        turn = {(0, -1): 0, (0, 1): 180, (-1, 0): -90, (1, 0): 90}[dx, dy]
+        scale = min(1.0, max(0.7, length / 4))
+        for at in self.spread(length + 0.5, 4 * scale, 2.9 * scale):
+            at -= 0.25
+            sink = 0.03 + r.random() * 0.05
+            if dy:
+                px, py = x + at, (y - sink if dy < 0 else y + 1 + sink)
+            else:
+                px, py = (x - sink if dx < 0 else x + 1 + sink), y + at
+            self.prop("heap", px, py, -0.15 - r.random() * 0.1, rot=turn, scale=scale, flip=r.random() < 0.5)
+
     def dress(self):
         r = self.rng
         for x, y, n in self.runs(0, -1):
+            self.rim(x, y, 0, -1, n)
             fit = min(1.0, n / 5.4)
             for at in self.spread(n, 5.4 * fit, 4.4):
-                self.prop("floor", x + at, y - 0.45 * fit, -0.1 - r.random() * 0.2, scale=fit, flip=r.random() < 0.5)
-            for at in self.spread(n, 4.1 * min(1, n / 4.1), 3.8):
-                self.prop("heap", x + at, y - 1.15 - r.random() * 0.3, -0.4, scale=min(1, n / 4.1),
-                          flip=r.random() < 0.5)
+                self.prop("floor", x + at, y - 0.75 * fit, -0.1, scale=fit, flip=r.random() < 0.5)
         for x, y, n in self.runs(0, 1):
+            self.rim(x, y, 0, 1, n)
             fit = min(1.0, n / 6.5)
             for at in self.spread(n, 6.5 * fit, 4.8):
                 name, lift = r.choice([("edge", 0.8), ("roof", 0.95)])
-                self.prop(name, x + at, y + 1 + lift * fit, -0.5 - r.random() * 0.4, scale=fit, flip=r.random() < 0.5)
+                self.prop(name, x + at, y + 1 + lift * fit, -0.3 - r.random() * 0.2, scale=fit, flip=r.random() < 0.5)
         for dx, turn in ((-1, 90), (1, -90)):
             for x, y, n in self.runs(dx, 0):
-                if n < 2:
-                    continue
+                self.rim(x, y, dx, 0, n)
                 fit = min(1.0, n / 6.5)
                 face = x if dx < 0 else x + 1
-                for at in self.spread(n, 6.5 * fit, 4.8):
-                    self.prop("edge", face + dx * 0.85 * fit, y + at, -0.6 - r.random() * 0.3, rot=turn, scale=fit,
-                              flip=r.random() < 0.5)
+                if n > 3:
+                    for at in self.spread(n, 6.5 * fit, 4.8):
+                        self.prop("edge", face + dx * 0.85 * fit, y + at, -0.3 - r.random() * 0.2, rot=turn, scale=fit,
+                                  flip=r.random() < 0.5)
 
     def backdrop(self, bones, fogs, hanging=()):
         r = self.rng

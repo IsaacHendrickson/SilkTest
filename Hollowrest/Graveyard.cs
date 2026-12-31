@@ -29,9 +29,13 @@ internal static class Graveyard
 
     internal static ManualLogSource Log { get; private set; } = null!;
 
-    internal static void Init(ManualLogSource log)
+    /// <summary>The plugin's own folder, which also holds the Architect folder.</summary>
+    internal static string Folder { get; private set; } = "";
+
+    internal static void Init(ManualLogSource log, string folder)
     {
         Log = log;
+        Folder = folder;
 
         // Architect isn't published as a package to compile against, so its hook is found by name.
         var architect = Chainloader.PluginInfos[ArchitectId].Instance.GetType().Assembly;
@@ -60,11 +64,18 @@ internal static class Graveyard
             Undead.Pale(obj);
             Risen[id[RisenPrefix.Length..]] = obj;
         }
-        else if (id == Tablet) obj.AddComponent<BurialQuestStart>();
+        else if (id == Tablet) BurialQuestOffer.Attach(obj);
         else if (id == TombDoor) obj.AddComponent<BurialQuestEnd>();
         else if (id == EntranceWall) Entrance.Open(obj);
         else if (id == EntranceGate) Entrance.MoveArrival(obj);
     };
+
+    internal static bool TryGetQuest(out FullQuestBase quest)
+    {
+        if (QuestManager.TryGetFullQuestBase(BurialQuest, out quest)) return true;
+        Log.LogError("The burial quest is missing. Is the Architect folder installed next to the mod?");
+        return false;
+    }
 
     internal static GameObject? TakeRisen(string number)
     {
